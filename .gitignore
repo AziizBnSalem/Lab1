@@ -2,3 +2,10 @@
 bin/
 obj/
 target/
+
+.vs/
+bin/
+obj/
+target/
+.idea/
+*.user
