@@ -3,18 +3,3 @@ GET http://localhost:8080/api/hello?name=Ada
 
 ### Default
 GET http://localhost:8080/api/hello
-
-### create book 201
-POST http://localhost:8080/api/books
-Content-Type: application/json
-
-{"title": "The Botany of Desire", "author": "Michael Pollan", "isbn": "9780375760396"}
-
-### blank title 400
-POST http://localhost:8080/api/books
-Content-Type: application/json
-
-{"title": "", "author": "x", "isbn": "9780375760396"}
-
-### unknown id 404
-GET http://localhost:8080/api/books/999
