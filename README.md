@@ -23,9 +23,11 @@ LibraryLab1/
 ├── REFLECTION.md
 ├── jakarta/
 │   ├── requests.http
-│   └── library/             # Maven project (pom.xml, Dockerfile, src/main)
+│   └── library/
 └── dotnet/                  # Program.cs, Library.csproj, Hello.http, Dockerfile
 ```
+
+`jakarta/library` is the Maven project for Labs 1-3, including its source, tests, and deliverables.
 
 ## Run with Docker Compose
 

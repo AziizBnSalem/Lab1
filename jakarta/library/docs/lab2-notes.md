@@ -10,30 +10,47 @@
 Error:
 ```text
 WELD-001409: Ambiguous dependencies for type BookRepository with qualifiers @Default
+at injection point [BackedAnnotatedParameter] Parameter 1 of [BackedAnnotatedConstructor] @Inject public edu.campus.library.service.BookService(BookRepository)
 Possible dependencies:
 - Managed Bean [class edu.campus.library.repository.InMemoryBookRepository] with qualifiers [@Any @Default]
 - Managed Bean [class edu.campus.library.repository.SecondBookRepository] with qualifiers [@Any @Default]
+The same ambiguity was reported at the @Inject constructor in LoanService(BookRepository, MemberRepository, LoanRepository, Clock).
 ```
-Lesson: CDI cannot choose between two unqualified beans that implement the same interface. The ambiguity is found while validating constructor injection in `BookService` and `LoanService`.
+Lesson: CDI resolves an injection by bean type and qualifiers while the server starts, before it handles a request. Both repository beans have type `BookRepository` and the default qualifier, so CDI cannot choose. It reported the ambiguity at the injection points in `BookService` and `LoanService`; two beans alone would not create this ambiguity if no injection point requested `BookRepository`. The 404 happened because deployment failed, not because the endpoint was missing. A qualifier, `@Alternative`, or removing one implementation would resolve the ambiguity.
 ### 2. No scope annotation on InMemoryBookRepository
-What happened with 2 POSTs and a GET: WildFly failed to deploy. The two POSTs and GET therefore returned 404 because the application was not deployed.
-Lesson: Removing the scope does not make it an injectable normal-scoped CDI bean. Weld reports `WELD-001408: Unsatisfied dependencies for type BookRepository` at the `BookService` and `LoanService` injection points.
+Error:
+```text
+WELD-001408: Unsatisfied dependencies for type BookRepository with qualifiers @Default
+at injection point [BackedAnnotatedParameter] Parameter 1 of [BackedAnnotatedConstructor] @Inject public edu.campus.library.service.BookService(BookRepository)
+The same unsatisfied dependency was reported at the @Inject constructor in LoanService(BookRepository, MemberRepository, LoanRepository, Clock).
+```
+What happened with 2 POSTs and a GET: WildFly failed to deploy; both POSTs and the GET returned `404 Not Found`. No repository operation ran, so these requests did not demonstrate data loss or persistence between requests.
+Lesson: With the annotation removed, Weld found no injectable `BookRepository` bean and rejected the injection points in `BookService` and `LoanService` during startup. The 404s were a consequence of failed deployment, not an endpoint or repository response.
 ### 3. Private @Inject constructor
 Error:
 ```text
 WELD-001436: Type edu.campus.library.service.BookService is not proxyable because it has a private constructor
-@Inject private edu.campus.library.service.BookService(BookRepository)
+[EnhancedAnnotatedConstructorImpl] @Inject private edu.campus.library.service.BookService(BookRepository) - class edu.campus.library.service.BookService
 ```
-Lesson: CDI needs to create a proxy subclass for an application-scoped bean, so the injected constructor must not prevent normal proxy construction. The protected no-argument constructor plus public injected constructor preserves both proxy creation and dependency injection.
+The deployment failed and `GET /api/books` returned 404. Lesson: CDI needs to create a proxy subclass for an application-scoped bean, so the private injected constructor prevents proxy construction. The protected no-argument constructor plus public injected constructor preserves both proxy creation and dependency injection.
 
 ## Debugging checkpoint
-What ran before my code: RESTEasy/JAX-RS received and deserialized the HTTP request, the CDI/REST resource dispatch invoked the request, Bean Validation ran on `@Valid` input, and the CDI proxy/interceptor entered `@Logged` before the first line of `LoanService.borrow` executed.
+Before the business method ran, WildFly accepted the HTTP request, RESTEasy routed it to `LoanResource.borrow`, and the CDI proxy ran `LoggedInterceptor.log` before calling `LoanService.borrow`.
 
-## Solo checkpoint A
-The CDI wiring is `BookService -> BookRepository -> InMemoryBookRepository`. The container sees the `@ApplicationScoped` service and repository, selects the repository implementation for the constructor injection point, and supplies it through `@Inject`. The protected no-argument constructor lets CDI create the service proxy; the public `@Inject` constructor supplies the real dependencies.
+## Solo checkpoint A — AI-assisted reference draft
+```text
+BookResource (@ApplicationScoped)
+  -- @Inject field BookService service -->
+BookService (@ApplicationScoped, @Logged)
+  -- @Inject constructor parameter BookRepository -->
+BookRepository (interface)
+  <-- implemented by / resolved to --
+InMemoryBookRepository (@ApplicationScoped)
+```
+This is the same dependency direction as the lab diagram: the resource injects the service, and the service injects the repository interface; CDI supplies the in-memory implementation. The protected no-argument constructor lets CDI create a proxy subclass for the `@ApplicationScoped` service. The public `@Inject` constructor is the constructor CDI uses to provide the repository dependency.
 
-## Solo checkpoint B
-An empty title becomes 400 because `NewBook.title` carries `@NotBlank` and `ValidationMapper` converts `ConstraintViolationException` into `application/problem+json`. The black-box test passes for any conforming Jakarta runtime because it checks HTTP status and Location headers rather than implementation details or WildFly internals.
+## Solo checkpoint B — AI-assisted reference draft
+`@NotBlank` is on the `NewBook.title` record component, and `@Valid` is on the `BookResource.create` request parameter; together, validation rejects the empty title and `ValidationMapper` turns the violation into a 400 `application/problem+json` response. The black-box test should pass on another conforming Jakarta runtime because it checks the HTTP contract, such as status codes and `Location`, rather than WildFly internals.
 
 ## Where the race is in borrow()
 The race is between `find(bookId)` and the availability check and the later `save` of the same `Book`: two requests can both observe `available == true` before either write makes it false. In the in-memory Lab 2 implementation, concurrent writes can therefore double-borrow the last copy.
