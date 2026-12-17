@@ -1,0 +1,5 @@
+### Hello from Jakarta
+GET http://localhost:8080/api/hello?name=Ada
+
+### Default
+GET http://localhost:8080/api/hello
