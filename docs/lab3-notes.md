@@ -2,7 +2,7 @@
 
 ## Part A
 
-### AI assistance and implementation choices
+### implementation choices
 
 - The `Book`, `Member`, and `Loan` entities, JPA repositories, and persistence configuration were AI-assisted. Review and understand them before presenting or submitting this work.
 - Persistence uses Jakarta Persistence `EntityManager` repositories, not Jakarta Data repository interfaces. The installed WildFly server initially exposed only its default H2 datasource, with no PostgreSQL datasource. Jakarta Data would replace the hand-written repository implementations with repository interfaces and provider-generated implementations/query handling; I used JPA's standard `EntityManager` path for this setup.
@@ -56,3 +56,43 @@ Solo checkpoint A is intentionally not answered here; complete it independently 
 - Re-ran `ContractTest#runtimeFailureAfterEventRollsBack` against a temporary WildFly 42 container with the guarded runtime fault enabled: 1 test passed. The log showed `IllegalStateException: guarded rollback after event demo`; no `LoanEventListener` receipt appeared in the captured test-window logs. The normal Compose service was restored afterward and anonymous GET returned 200.
 - `jakarta/requests.http` now has secret-free anonymous, student, and librarian book-write examples, plus a student borrow example. Configure Basic auth in the IntelliJ HTTP Client for the student and librarian requests.
 - Solo checkpoint C remains for independent completion.
+
+---
+
+## Opening answers (reference answers; replace with your own predictions if you wrote them before starting)
+
+**1. Which layer should know about SQL? Which should not?**
+The persistence layer (entities and repositories) knows about SQL. The API (resources) and business (service) layers should not.
+
+**2. How can you prove, with a test, that a rollback really happened?**
+Force a failure after the book was marked unavailable and before the loan is saved, then read the book again. If it is still available and no loan row exists, the change was rolled back.
+
+**3. Ten requests ask for the last copy at the same moment. How many loans should exist afterwards, and what should the other nine receive?**
+Exactly one loan: one request gets 201 and the other nine get 409.
+
+## Deliverable answers
+
+*(Drafted from the evidence above; check each against your own run and rewrite in your own words.)*
+
+**1. Which Jakarta Data features did you use? Did you fall back? Why?**
+I did not use Jakarta Data repositories. I fell back to Jakarta Persistence with `EntityManager` repositories, because my WildFly had no verified Jakarta Data provider and initially only the default H2 datasource. I used `@Entity` classes, `@Version` on `Book`, a JTA datasource (`java:jboss/datasources/LibraryDS`, set up by a WildFly CLI script) and `persistence.xml`.
+
+**2. What did the checked-exception experiment show?**
+By default a checked exception does not roll back the transaction: the request returned 500, but `available=false` was committed. With `@Transactional(rollbackOn = IOException.class)`, the same failure rolled back and the book stayed available.
+
+**3. What did you have to change to get JMS working (profile, config)?**
+JMS belongs to the Platform profile, so I switched the server configuration to `standalone-full.xml` (Dockerfile `CMD` with `-c standalone-full.xml`). The datasource CLI script also had to target `standalone-full.xml`, otherwise `LibraryDS` was missing and `/api/books` returned 404. I then added the producer and the message-driven bean on the `LibraryLoanEvents` queue. For the virtual-thread proof I moved the Docker image to WildFly 42.0.0, because 41 created a platform thread.
+
+**4. Compare with your opening answers: what happened with the 10 parallel requests, and why did only one succeed?**
+*(Write which prediction you made and whether it was right.)* The result was exactly one 201 and nine 409, as expected. Every request read the same `version` of the book, and only the first `UPDATE ... WHERE version = n` matched a row and increased the version; the others updated zero rows (`Unexpected row count`), which raised `OptimisticLockException`, rolled the transaction back and became 409. My first full-load run gave nine 500s because WildFly wrapped the exception in a JTA `RollbackException`, so I added a mapper that unwraps it. The final test passed ten consecutive runs.
+
+**5. The three log excerpts from Checkpoint B**
+- **(a) Message on success:** `11:03:14,311 INFO [edu.campus.library.messaging.LoanEventListener] ... LoanEventListener received: loanCreated id=257 bookId=80 memberId=283` — the message appears after a successful loan because it is delivered only when the transaction commits.
+- **(b) None on rollback:** with `library.test-fault-mode=runtime-after-event`, the log showed `guarded rollback after event demo` and no `LoanEventListener received` line — the transaction never committed, so no message was delivered.
+- **(c) Virtual thread:** `11:03:14,845 INFO [edu.campus.library.service.VirtualEmailService] ... Simulated e-mail sent for loanCreated id=257 bookId=80 memberId=283; isVirtual() = true` — the simulated e-mail ran on a virtual thread off the request thread (captured from the WildFly 42.0.0 Docker logs, not the IDE Run window).
+
+## Learn by breaking (to complete)
+
+- Remove `@Version` from `Book` → *(observe: two 201s; name the guarantee that died)*
+- Call `giveBack` from inside `borrow` → *(observe: transaction setting bypassed, no proxy)*
+- Wrap `borrow` in `try/catch` and only log → *(observe: half-done state committed)*
