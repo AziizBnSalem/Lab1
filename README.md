@@ -1,70 +1,104 @@
-# Lab 1: "Hello API" twice
+# Campus Library Labs
 
-The same `GET /api/hello` endpoint built on two platforms:
+A progressive, multi-stack project for learning REST APIs and application-server concepts. The Jakarta EE application grows from a small greeting endpoint into a PostgreSQL-backed library API; the ASP.NET Core project currently contains the matching greeting endpoint and is the starting point for the later .NET parity lab.
 
-| Stack | Folder | Port | Runs on |
-|---|---|---|---|
-| Jakarta EE (JAX-RS) | `jakarta/library` | 8080 | WildFly 41, JDK 21 |
-| ASP.NET Core minimal API | `dotnet` | 8081 | .NET 10 (Kestrel) |
+## What the project covers
 
-## Endpoint
+| Lab | Focus | Status |
+|---|---|---|
+| 1 | Build and run the same `GET /api/hello` endpoint on two platforms | Jakarta REST on WildFly and ASP.NET Core minimal API |
+| 2 | Jakarta REST, CDI, validation, in-memory repositories, and service-layer rules | Earlier learning stage; the current Java source has advanced to JPA persistence |
+| 3 | JPA persistence, PostgreSQL, JTA transactions, optimistic locking, JMS events, and asynchronous email work | Full Jakarta library API, built and run on WildFly 42 |
+| 4 | Preserve the library HTTP contract on .NET | Planned; the current .NET project still exposes only `/api/hello` |
 
-```
-GET /api/hello?name=Ada   ->  {"message":"Hello, Ada"}
-GET /api/hello            ->  {"message":"Hello, world"}
-```
+The Java API uses `application/problem+json` error responses. Book validation failures return 400, missing resources return 404, and loan conflicts—including concurrent attempts to borrow the same book—return 409. `Book` uses JPA `@Version` for optimistic locking. In Lab 3, a successful borrow publishes a transactional JMS event; the message-driven listener logs it and submits simulated email work to a virtual-thread managed executor.
 
-## Project structure
+## Applications and endpoints
 
-```
-LibraryLab1/
-├── docker-compose.yml
-├── global.json              # pins the .NET 10 SDK
-├── REFLECTION.md
-├── jakarta/
-│   ├── requests.http
-│   └── library/
-└── dotnet/                  # Program.cs, Library.csproj, Hello.http, Dockerfile
+Both applications expose:
+
+```text
+GET /api/hello?name=Ada  -> {"message":"Hello, Ada"}
+GET /api/hello           -> {"message":"Hello, world"}
 ```
 
-`jakarta/library` is the Maven project for Labs 1-3, including its source, tests, and deliverables.
+The Jakarta library API additionally exposes:
 
-## Run with Docker Compose
+| Method and path | Purpose |
+|---|---|
+| `GET /api/books` | List books |
+| `POST /api/books` | Create a book |
+| `GET /api/books/{id}` | Get a book |
+| `PUT /api/books/{id}` | Update a book |
+| `DELETE /api/books/{id}` | Delete a book |
+| `GET /api/members` | List members |
+| `POST /api/members` | Create a member |
+| `POST /api/loans` | Borrow a book |
+| `POST /api/loans/{id}/return` | Return a loan |
 
-Requires Docker Desktop.
+## Run the full stack
+
+Requirements: Docker Desktop with Compose. The compose stack includes PostgreSQL 17, the Jakarta application on port 8080, and the .NET application on port 8081.
 
 ```powershell
 docker compose up --build
 ```
 
-In a second terminal:
+Try the endpoints:
 
 ```powershell
-curl.exe "http://localhost:8080/api/hello"
-curl.exe "http://localhost:8081/api/hello"
+curl.exe "http://localhost:8080/api/hello?name=Ada"
+curl.exe "http://localhost:8081/api/hello?name=Ada"
+curl.exe "http://localhost:8080/api/books"
 ```
 
-Stop with `Ctrl+C`.
+Stop the stack with `Ctrl+C`. `docker compose restart postgres` restarts the existing database container without removing its data; avoid `docker compose down` when you need to preserve the local database.
 
-## Run from the IDEs
+The Jakarta image uses WildFly 42.0.0 with `standalone-full.xml`. This version is intentional: WildFly 41's managed executor ran platform threads for `virtual = true`, while WildFly 42 supports virtual threads in Jakarta Concurrency resources. The local IntelliJ installation remains WildFly 41; use WildFly 42 for the virtual-thread demo, or clearly distinguish IDE output from the Docker evidence. The checked-in notes record which environment produced each excerpt.
 
-**Jakarta (IntelliJ IDEA Ultimate)**
-1. Open `jakarta/library`.
-2. Use the `WildFly-library` run configuration (deploys `library:war exploded`).
-3. Open `jakarta/requests.http` and send the requests.
+## Run locally
 
-**.NET (Visual Studio)**
-1. Open `dotnet/Library.csproj` (or the solution).
-2. Select the `http` profile and press `Ctrl+F5`.
-3. Open `dotnet/Hello.http` and send the request.
+**Jakarta EE:** use JDK 21 and WildFly 42.0.0 with the `standalone-full.xml` configuration. Open `jakarta/library` in IntelliJ IDEA Ultimate and deploy the WAR. PostgreSQL must be reachable at `localhost:5432` with the `library` database and development credentials configured in `docker-compose.yml`.
 
-## Requirements
+**.NET:** install the .NET 10 SDK and run:
 
-- JDK 21, WildFly 41.0.0.Final
-- .NET 10 SDK
-- Docker Desktop
-- Git
+```powershell
+dotnet run --project dotnet/Library.csproj --launch-profile http
+```
 
-## Commit style
+The HTTP profile listens on `http://localhost:8081`.
 
-Conventional commits, for example `feat(jakarta): hello endpoint`, `build(jakarta): add Dockerfile`, `feat(dotnet): add hello endpoint and compose`.
+## Test
+
+Start the Jakarta service first (for example with Docker Compose), then run the contract tests from the repository root:
+
+```powershell
+mvn -f jakarta/library/pom.xml test
+```
+
+The tests target `http://localhost:8080` by default. Override the base URL with `-Dapi.base=http://host:port` when needed.
+
+## Repository layout
+
+```text
+docs/
+  api-contract.pdf
+  lab2-notes.md
+  lab2-maven-test.txt
+  lab3-notes.md
+jakarta/
+  requests.http
+  library/                 # Maven WAR, Jakarta sources, tests, and Dockerfile
+dotnet/                    # ASP.NET Core minimal API
+docker-compose.yml
+global.json                # .NET 10 SDK selection
+```
+
+## Lab documentation
+
+| Lab or reference | Document |
+|---|---|
+| Lab 1 | This README |
+| Lab 2 | [Lab notes](docs/lab2-notes.md) · [Maven test output](docs/lab2-maven-test.txt) |
+| Lab 3 | [Persistence, transaction, messaging, and runtime evidence](docs/lab3-notes.md) |
+| API contract | [API contract PDF](docs/api-contract.pdf) |
