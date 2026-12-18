@@ -26,6 +26,7 @@ The same unsatisfied dependency was reported at the @Inject constructor in LoanS
 ```
 What happened with 2 POSTs and a GET: WildFly failed to deploy; both POSTs and the GET returned `404 Not Found`. No repository operation ran, so these requests did not demonstrate data loss or persistence between requests.
 Lesson: With the annotation removed, Weld found no injectable `BookRepository` bean and rejected the injection points in `BookService` and `LoanService` during startup. The 404s were a consequence of failed deployment, not an endpoint or repository response.
+Technical clarification (AI-assisted): In this WildFly annotated bean archive, a class without a bean-defining annotation is not discovered as a bean. CDI therefore had no `BookRepository` candidate and failed startup with `WELD-001408`; the requests never reached the repository, so this run could not test data survival.
 ### 3. Private @Inject constructor
 Error:
 ```text
@@ -58,12 +59,12 @@ The race is between `find(bookId)` and the availability check and the later `sav
 ## What CDI saved me from writing
 CDI removed the manual object-construction and lookup code: it creates the resources, services, repository implementations, clock, and interceptor instances and resolves constructor dependencies without `new` calls in the API or business layers. It also keeps shared application-scoped repositories and transparently wraps normal-scoped classes where proxy/interceptor behavior is required.
 
-The container also standardizes the request lifecycle around annotations: JAX-RS dispatch, Bean Validation, interceptors, exception mapping, and transactional boundaries are activated automatically instead of being reimplemented inside each resource. This let the project stay focused on the REST contract and domain rules while the runtime provided wiring and framework call chains.
+Application scope gives the repository one shared instance without custom singleton code, and `@Logged` lets the interceptor handle method logging without repeating logging statements in each service method. The `ClockProducer` supplies the clock through injection, so the services do not construct or look up a clock themselves.
 
-## Reflection answers
-1. Constructor injection was used in the services because it makes repository and clock dependencies explicit and allows the container to supply a correct application-scoped dependency graph without mutable field injection. It also makes the wiring visible and easy to test.
-2. Validation rules such as `@NotBlank`, `@Size`, `@Pattern`, and `@Email` are declared on the request records. Business rules such as one active loan per copy, three active loans per member, not-found behavior, and return authorization belong in service code.
-3. `@ApplicationScoped` keeps one shared service/repository state within the application. If the in-memory repositories were `@RequestScoped`, each request could receive a separate store and changes would not remain visible to later requests, so POST and later GET would lose state.
-4. The concurrency race occurs between the availability/member-limit checks and the corresponding writes. A plain application may let multiple threads pass the checks before either state change is persisted. CDI scope choice illustrates the shared-state pressure, while transactions/locking in Lab 3 address it correctly.
-5. Before `LoanService.borrow` ran, JAX-RS/RESTEasy received the route and JSON, CDI/Bean Validation prepared the `@Valid` input and resource/service beans, and the CDI proxy/interceptor chain invoked the service method. A main-style program would require explicit request dispatch, deserialization, validation, dependency construction, and method invocation.
-6. The `.NET` implementation should reproduce the same API behavior: identical routes, JSON contracts, status codes, validation messages, problem+json envelopes, and business rules. It may use ASP.NET Core middleware and dependency injection instead of Jakarta CDI, but external behavior must remain interchangeable.
+## Reflection answers — AI-assisted reference draft
+1. I was wrong to describe application-scoped state as shared safely: `@ApplicationScoped` shares repository state, but it does not make shared operations thread-safe. My concurrency answer correctly noted that `ConcurrentHashMap` protects individual map operations, not the full read-check-write sequence, and my Lab 4 answer correctly focused on preserving the API contract.
+2. `BookService` uses constructor injection for `BookRepository`, and `LoanService` uses it for the repositories and `Clock`; this makes dependencies explicit for CDI and keeps services from looking them up manually. Their protected no-argument constructors let CDI create proxy subclasses for the application-scoped services, while the public `@Inject` constructors receive the actual dependencies.
+3. Request-shape rules such as `@NotBlank`, `@Size`, `@Pattern`, and `@Email` belong on request data; business rules such as book availability, loan limits, and return authorization belong in service methods.
+4. A request-scoped repository would give each request its own in-memory store, so data written in one request would not be available in the next. In my no-scope experiment, WildFly instead failed deployment with `WELD-001408`; the POSTs and GET returned 404, so I could not observe persistence from that run.
+5. The race in `borrow` is a concurrency and consistency problem: two requests can both see an available book and pass the checks before either saves the unavailable state.
+6. The container creates and wires the objects, receives and dispatches the HTTP request, and runs the interceptor before the service code, work that a main-style program would need to perform explicitly.

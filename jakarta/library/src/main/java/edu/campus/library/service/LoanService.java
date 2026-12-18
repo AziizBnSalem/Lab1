@@ -16,7 +16,6 @@ import java.time.Instant;
  * Business rules of the loans.
  *  - a book can have at most one active loan (409)
  *  - a member may have at most 3 active loans (409)
- * Transactional + optimistic locking (Book.@Version) protect "the last copy" (Chapter 3, parts 3.3-3.5).
  *
  * WARNING (Chapter 3, rules): never catch-and-continue inside these methods, never call a
  * @Transactional method of this same class through "this" (the proxy would be bypassed).
@@ -52,11 +51,9 @@ public class LoanService {
             throw new LoanConflictException("Member already has " + MAX_ACTIVE_LOANS + " active loans");
 
         book.setAvailable(false);
-        books.save(book); // flush: version check happens here -> OptimisticLockException for the losers
+        books.save(book);
         Loan loan = loans.save(new Loan(book, member, Instant.now(clock)));
 
-        // JMS message: inside the same JTA transaction -> visible only if the loan commits (Chapter 3, 4.4)
-        // CDI event: observers run AFTER_SUCCESS (Chapter 2, 3.6)
         return LoanView.of(loan);
     }
 

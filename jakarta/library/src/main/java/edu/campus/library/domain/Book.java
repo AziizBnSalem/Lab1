@@ -1,8 +1,6 @@
 package edu.campus.library.domain;
 
-import jakarta.json.bind.annotation.JsonbTransient;
-
-/** Entity (Chapter 3, 1.3). Contract JSON: { id, title, author, isbn, available }. */
+/** In-memory domain model. Contract JSON: { id, title, author, isbn, available }. */
 public class Book {
 
     private Long id;
@@ -12,9 +10,7 @@ public class Book {
 
     private boolean available = true;
 
-    private long version;
-
-    protected Book() { } // required: the provider creates objects with it, then fills the fields
+    protected Book() { }
 
     public Book(String title, String author, String isbn) {
         this.title = title;
@@ -33,6 +29,4 @@ public class Book {
     public boolean isAvailable() { return available; }
     public void setAvailable(boolean available) { this.available = available; }
 
-    @JsonbTransient // not part of the API contract
-    public long getVersion() { return version; }
 }

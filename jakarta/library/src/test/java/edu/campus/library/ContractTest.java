@@ -82,6 +82,26 @@ class ContractTest {
     }
 
     @Test
+    void listBooksIs200() throws Exception {
+        assertEquals(200, call("GET", "/api/books", null).statusCode());
+    }
+
+    @Test
+    void updateBookIs200() throws Exception {
+        long id = newBook();
+        var r = call("PUT", "/api/books/" + id,
+                "{\"title\":\"New\",\"author\":\"A\",\"isbn\":\"" + isbn() + "\"}");
+        assertEquals(200, r.statusCode());
+    }
+
+    @Test
+    void updateUnknownBookIs404() throws Exception {
+        var r = call("PUT", "/api/books/999999",
+                "{\"title\":\"New\",\"author\":\"A\",\"isbn\":\"" + isbn() + "\"}");
+        assertEquals(404, r.statusCode());
+    }
+
+    @Test
     void deleteBookIs204() throws Exception {
         long id = newBook();
         assertEquals(204, call("DELETE", "/api/books/" + id, null).statusCode());
