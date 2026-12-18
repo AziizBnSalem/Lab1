@@ -2,6 +2,7 @@ package edu.campus.library.service;
 
 import edu.campus.library.cdi.Logged;
 import edu.campus.library.domain.*;
+import edu.campus.library.messaging.LoanEvents;
 import edu.campus.library.repository.BookRepository;
 import edu.campus.library.repository.LoanRepository;
 import edu.campus.library.repository.MemberRepository;
@@ -31,15 +32,18 @@ public class LoanService {
     private MemberRepository members;
     private LoanRepository loans;
     private Clock clock;
+    private LoanEvents loanEvents;
 
     protected LoanService() { } // proxy
 
     @Inject
-    public LoanService(BookRepository books, MemberRepository members, LoanRepository loans, Clock clock) {
+    public LoanService(BookRepository books, MemberRepository members, LoanRepository loans, Clock clock,
+                       LoanEvents loanEvents) {
         this.books = books;
         this.members = members;
         this.loans = loans;
         this.clock = clock;
+        this.loanEvents = loanEvents;
     }
 
     @Transactional(rollbackOn = IOException.class)
@@ -61,6 +65,10 @@ public class LoanService {
         }
         books.save(book);
         Loan loan = loans.save(new Loan(book, member, Instant.now(clock)));
+        loanEvents.loanCreated(loan);
+        if ("runtime-after-event".equals(faultMode)) {
+            throw new IllegalStateException("guarded rollback after event demo");
+        }
 
         return LoanView.of(loan);
     }

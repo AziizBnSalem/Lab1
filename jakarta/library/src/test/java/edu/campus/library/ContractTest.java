@@ -190,4 +190,16 @@ class ContractTest {
         assertTrue(Pattern.compile("\"available\"\\s*:\\s*true").matcher(savedBook.body()).find(),
                 savedBook.body());
     }
+
+    @Test
+    @EnabledIfSystemProperty(named = "api.rollback-mode", matches = "runtime-after-event")
+    void runtimeFailureAfterEventRollsBack() throws Exception {
+        long book = newBook();
+        long member = newMember();
+
+        assertEquals(500, borrow(book, member).statusCode());
+        var savedBook = call("GET", "/api/books/" + book, null);
+        assertTrue(Pattern.compile("\"available\"\\s*:\\s*true").matcher(savedBook.body()).find(),
+                savedBook.body());
+    }
 }
