@@ -1,14 +1,27 @@
 package edu.campus.library.domain;
 
-/** In-memory domain model. Contract JSON: { id, title, author, isbn, available }. */
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Version;
+
+/** Contract JSON: { id, title, author, isbn, available }. */
+@Entity
 public class Book {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String title;
     private String author;
     private String isbn;
 
     private boolean available = true;
+
+    @Version
+    private long version;
 
     protected Book() { }
 

@@ -1,0 +1,4 @@
+embed-server --server-config=standalone.xml --std-out=echo
+/subsystem=datasources/jdbc-driver=postgresql:add(driver-module-name=org.postgresql,driver-class-name=org.postgresql.Driver)
+/subsystem=datasources/data-source=LibraryDS:add(jndi-name=java:jboss/datasources/LibraryDS,driver-name=postgresql,connection-url="jdbc:postgresql://${env.DB_HOST:localhost}:5432/library",user-name=library,password=library,enabled=true,jta=true,check-valid-connection-sql="SELECT 1",validate-on-match=true)
+stop-embedded-server
