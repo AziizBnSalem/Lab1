@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.regex.Matcher;
@@ -17,15 +18,32 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 class ContractTest {
 
     static final String BASE = System.getProperty("api.base", "http://localhost:8080");
+    static final String LIB_PASS = System.getProperty("librarian.pass", "");
+    static final String STU_PASS = System.getProperty("student.pass", "");
     static final HttpClient HTTP = HttpClient.newHttpClient();
 
     static HttpResponse<String> call(String method, String path, String body) throws Exception {
+        return callAs("librarian", LIB_PASS, method, path, body);
+    }
+
+    static String basic(String user, String pass) {
+        return "Basic " + Base64.getEncoder()
+                .encodeToString((user + ":" + pass).getBytes(StandardCharsets.UTF_8));
+    }
+
+    static HttpResponse<String> callAs(String user, String pass, String method,
+                                       String path, String body) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(BASE + path))
                 .header("Content-Type", "application/json");
+        if (user != null) b.header("Authorization", basic(user, pass));
         b.method(method, body == null
                 ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofString(body));
         return HTTP.send(b.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    static String bookJson() {
+        return "{\"title\":\"T\",\"author\":\"A\",\"isbn\":\"" + isbn() + "\"}";
     }
 
     static String isbn() {
@@ -52,8 +70,12 @@ class ContractTest {
     }
 
     static long newMember() throws Exception {
+        return newMember("t" + System.nanoTime() + "@campus.edu");
+    }
+
+    static long newMember(String email) throws Exception {
         var r = call("POST", "/api/members",
-                "{\"name\":\"Test\",\"email\":\"t" + System.nanoTime() + "@campus.edu\"}");
+                "{\"name\":\"Test\",\"email\":\"" + email + "\"}");
         assertEquals(201, r.statusCode());
         return idFromLocation(r);
     }
@@ -85,7 +107,7 @@ class ContractTest {
 
     @Test
     void listBooksIs200() throws Exception {
-        assertEquals(200, call("GET", "/api/books", null).statusCode());
+        assertEquals(200, callAs(null, null, "GET", "/api/books", null).statusCode());
     }
 
     @Test
@@ -201,5 +223,55 @@ class ContractTest {
         var savedBook = call("GET", "/api/books/" + book, null);
         assertTrue(Pattern.compile("\"available\"\\s*:\\s*true").matcher(savedBook.body()).find(),
                 savedBook.body());
+    }
+
+    @Test
+    void anonymousPostBookIs401() throws Exception {
+        assertEquals(401, callAs(null, null, "POST", "/api/books", bookJson()).statusCode());
+    }
+
+    @Test
+    void studentPostBookIs403() throws Exception {
+        assertEquals(403, callAs("student", STU_PASS, "POST", "/api/books", bookJson()).statusCode());
+    }
+
+    @Test
+    void librarianPostBookIs201() throws Exception {
+        assertEquals(201, callAs("librarian", LIB_PASS, "POST", "/api/books", bookJson()).statusCode());
+    }
+
+    @Test
+    void studentBorrowsIs201() throws Exception {
+        long book = newBook();
+        long member = newMember();
+        var r = callAs("student", STU_PASS, "POST", "/api/loans",
+                "{\"bookId\":" + book + ",\"memberId\":" + member + "}");
+        assertEquals(201, r.statusCode());
+    }
+
+    @Test
+    void studentCanReturnOwnLoan() throws Exception {
+        long book = newBook();
+        long member = newMember("student@campus.edu");
+        var loan = callAs("student", STU_PASS, "POST", "/api/loans",
+                "{\"bookId\":" + book + ",\"memberId\":" + member + "}");
+        assertEquals(201, loan.statusCode());
+
+        long loanId = idFromBody(loan);
+        assertEquals(200, callAs("student", STU_PASS, "POST",
+                "/api/loans/" + loanId + "/return", null).statusCode());
+    }
+
+    @Test
+    void studentCannotReturnAnotherMembersLoan() throws Exception {
+        long book = newBook();
+        long member = newMember();
+        var loan = callAs("student", STU_PASS, "POST", "/api/loans",
+                "{\"bookId\":" + book + ",\"memberId\":" + member + "}");
+        assertEquals(201, loan.statusCode());
+
+        long loanId = idFromBody(loan);
+        assertEquals(403, callAs("student", STU_PASS, "POST",
+                "/api/loans/" + loanId + "/return", null).statusCode());
     }
 }

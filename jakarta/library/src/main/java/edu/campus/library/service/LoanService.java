@@ -9,6 +9,8 @@ import edu.campus.library.repository.MemberRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.ForbiddenException;
+import jakarta.ws.rs.NotAuthorizedException;
 import jakarta.ws.rs.NotFoundException;
 import java.io.IOException;
 import java.time.Clock;
@@ -74,8 +76,14 @@ public class LoanService {
     }
 
     @Transactional
-    public LoanView giveBack(long loanId) {
+    public LoanView giveBack(long loanId, String callerName, boolean staff) {
+        if (callerName == null) throw new NotAuthorizedException("Basic");
+
         Loan loan = loans.find(loanId).orElseThrow(NotFoundException::new);
+        String memberEmail = loan.getMember().getEmail();
+        if (!staff && (memberEmail == null || !memberEmail.equalsIgnoreCase(callerName))) {
+            throw new ForbiddenException();
+        }
         if (loan.getReturnedAt() != null) throw new LoanConflictException("Loan already returned");
 
         loan.setReturnedAt(Instant.now(clock));

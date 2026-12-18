@@ -10,3 +10,4 @@ target/
 .idea/
 *.user
 _backup_full/
+local-secrets.properties

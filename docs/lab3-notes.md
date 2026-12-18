@@ -45,3 +45,14 @@ Solo checkpoint A is intentionally not answered here; complete it independently 
 - Step 8 verified on WildFly 42.0.0: Run log showed `11:03:14,845 INFO [edu.campus.library.service.VirtualEmailService] ... Simulated e-mail sent for loanCreated id=257 bookId=80 memberId=283; isVirtual() = true`.
 - Verification on the final image: full contract suite reported 15 tests, 0 failures, 0 errors, 3 guarded fault-mode tests skipped; the exact ten-way concurrency test passed 10 consecutive runs (all 1 test, 0 failures/errors/skips; elapsed seconds: 1.319, 1.463, 1.255, 1.325, 1.443, 1.338, 1.176, 1.078, 1.097, 1.192).
 - Solo checkpoint B and learn-by-breaking observations remain incomplete.
+
+## Part C: security
+
+- The Basic authentication mechanism and in-memory identity store are AI-assisted. `librarian` has role `STAFF`; `student` has role `MEMBER`. The store reads `librarian.pass` / `student.pass` system properties, with `LIBRARIAN_PASS` / `STUDENT_PASS` environment variables as the Compose alternative. No actual passwords are stored in tracked files; `local-secrets.properties` is ignored and `local-secrets.properties.example` contains placeholders.
+- The `student` login's canonical principal is `student@campus.edu`, matching the member email used for the ownership check. On loan return, `STAFF` may return any loan; other callers must match the loan member's email.
+- `WEB-INF/web.xml` leaves GET public, restricts book POST/PUT/DELETE to `STAFF`, and allows `MEMBER` or `STAFF` to POST `/api/loans`.
+- The first authenticated request failed with HTTP 500 and `ELY01177: Authorization failed`. WildFly's default integrated JASPIC/Elytron authentication conflicted with the app's Jakarta Security identity store. Set `integrated-jaspi=false` for the Undertow `other` application security domain in `wildfly/configure-datasource.cli`; after rebuilding, authenticated librarian POST returned 201, anonymous POST returned 401, and anonymous GET returned 200.
+- Security and contract tests on WildFly 42: `mvn -f jakarta\library\pom.xml -Dlibrarian.pass=<local> -Dstudent.pass=<local> test` reported 21 tests, 0 failures, 0 errors, 3 guarded fault-mode tests skipped. This includes the four requested security cases, an anonymous GET check, and student own-loan / other-member return checks.
+- Re-ran `ContractTest#runtimeFailureAfterEventRollsBack` against a temporary WildFly 42 container with the guarded runtime fault enabled: 1 test passed. The log showed `IllegalStateException: guarded rollback after event demo`; no `LoanEventListener` receipt appeared in the captured test-window logs. The normal Compose service was restored afterward and anonymous GET returned 200.
+- `jakarta/requests.http` now has secret-free anonymous, student, and librarian book-write examples, plus a student borrow example. Configure Basic auth in the IntelliJ HTTP Client for the student and librarian requests.
+- Solo checkpoint C remains for independent completion.

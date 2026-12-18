@@ -4,13 +4,13 @@ GET http://localhost:8080/api/hello?name=Ada
 ### Default
 GET http://localhost:8080/api/hello
 
-### create book 201
+### create book 201 (configure Basic authorization as librarian)
 POST http://localhost:8080/api/books
 Content-Type: application/json
 
 {"title": "The Botany of Desire", "author": "Michael Pollan", "isbn": "9780375760396"}
 
-### blank title 400
+### blank title 400 (configure Basic authorization as librarian)
 POST http://localhost:8080/api/books
 Content-Type: application/json
 
@@ -18,3 +18,31 @@ Content-Type: application/json
 
 ### unknown id 404
 GET http://localhost:8080/api/books/999
+
+### anonymous book write -> 401
+POST http://localhost:8080/api/books
+Content-Type: application/json
+
+{"title": "Anonymous write", "author": "Lab 3", "isbn": "9780000000001"}
+
+### student book write -> 403
+# Configure Authorization > Basic in the IntelliJ HTTP Client with the local student password.
+POST http://localhost:8080/api/books
+Content-Type: application/json
+
+{"title": "Student write", "author": "Lab 3", "isbn": "9780000000002"}
+
+### librarian book write -> 201
+# Configure Authorization > Basic in the IntelliJ HTTP Client with the local librarian password.
+POST http://localhost:8080/api/books
+Content-Type: application/json
+
+{"title": "Librarian write", "author": "Lab 3", "isbn": "9780000000003"}
+
+### student borrow -> 201
+# The student identity is associated with a member whose email is student@campus.edu.
+# Configure Authorization > Basic with the student credentials.
+POST http://localhost:8080/api/loans
+Content-Type: application/json
+
+{"bookId": 1, "memberId": 1}

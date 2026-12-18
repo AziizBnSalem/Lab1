@@ -1,0 +1,412 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] -------------------------< edu.campus:library >-------------------------
+[INFO] Building library 1.0.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ war ]---------------------------------
+[INFO] Loaded 24940 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-compiler-plugin/3.16.0/maven-compiler-plugin-3.16.0.pom
+Progress (1): 762 B
+Progress (1): 2.3 kB
+Progress (1): 4.7 kB
+Progress (1): 8.3 kB
+Progress (1): 9.7 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-compiler-plugin/3.16.0/maven-compiler-plugin-3.16.0.pom (9.7 kB at 134 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-compiler-plugin/3.16.0/maven-compiler-plugin-3.16.0.jar
+Progress (1): 3.4/98 kB
+Progress (1): 7.6/98 kB
+Progress (1): 11/98 kB 
+Progress (1): 16/98 kB
+Progress (1): 20/98 kB
+Progress (1): 24/98 kB
+Progress (1): 28/98 kB
+Progress (1): 32/98 kB
+Progress (1): 37/98 kB
+Progress (1): 41/98 kB
+Progress (1): 45/98 kB
+Progress (1): 49/98 kB
+Progress (1): 54/98 kB
+Progress (1): 58/98 kB
+Progress (1): 62/98 kB
+Progress (1): 66/98 kB
+Progress (1): 71/98 kB
+Progress (1): 75/98 kB
+Progress (1): 77/98 kB
+Progress (1): 81/98 kB
+Progress (1): 97/98 kB
+Progress (1): 98 kB   
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-compiler-plugin/3.16.0/maven-compiler-plugin-3.16.0.jar (98 kB at 674 kB/s)
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ library ---
+[INFO] skip non existing resourceDirectory C:\Users\moham\OneDrive\Desktop\Aziz\Projects\Lab1\jakarta\library\src\main\resources
+[INFO] 
+[INFO] --- compiler:3.16.0:compile (default-compile) @ library ---
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-api/2.17.0/plexus-compiler-api-2.17.0.pom
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-manager/2.17.0/plexus-compiler-manager-2.17.0.pom
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-javac/2.17.0/plexus-compiler-javac-2.17.0.pom
+Progress (1): 1.5 kB
+Progress (1): 1.6 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-api/2.17.0/plexus-compiler-api-2.17.0.pom (1.6 kB at 26 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler/2.17.0/plexus-compiler-2.17.0.pom
+Progress (1): 1.5 kB
+Progress (1): 1.6 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-javac/2.17.0/plexus-compiler-javac-2.17.0.pom (1.6 kB at 26 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compilers/2.17.0/plexus-compilers-2.17.0.pom
+Progress (1): 1.8 kB
+Progress (2): 1.8 kB | 1.3 kB
+                             
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-manager/2.17.0/plexus-compiler-manager-2.17.0.pom (1.8 kB at 9.5 kB/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compilers/2.17.0/plexus-compilers-2.17.0.pom (1.3 kB at 19 kB/s)
+Progress (1): 1.2 kB
+Progress (1): 1.3 kB
+Progress (1): 4.9 kB
+Progress (1): 6.9 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler/2.17.0/plexus-compiler-2.17.0.pom (6.9 kB at 39 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/commons-io/commons-io/2.22.0/commons-io-2.22.0.jar
+Progress (1): 0.5/609 kB
+Progress (1): 1.9/609 kB
+Progress (1): 3.3/609 kB
+Progress (1): 4.7/609 kB
+Progress (1): 6.0/609 kB
+Progress (1): 7.4/609 kB
+Progress (1): 8.8/609 kB
+Progress (1): 10/609 kB 
+Progress (1): 11/609 kB
+Progress (1): 13/609 kB
+Progress (1): 14/609 kB
+Progress (1): 16/609 kB
+Progress (1): 17/609 kB
+Progress (1): 18/609 kB
+Progress (1): 20/609 kB
+Progress (1): 21/609 kB
+Progress (1): 22/609 kB
+Progress (1): 24/609 kB
+Progress (1): 25/609 kB
+Progress (1): 27/609 kB
+Progress (1): 28/609 kB
+Progress (1): 29/609 kB
+Progress (1): 30/609 kB
+Progress (1): 32/609 kB
+Progress (1): 33/609 kB
+Progress (1): 35/609 kB
+Progress (1): 36/609 kB
+Progress (1): 37/609 kB
+Progress (1): 39/609 kB
+Progress (1): 40/609 kB
+Progress (1): 41/609 kB
+Progress (1): 43/609 kB
+Progress (1): 44/609 kB
+Progress (1): 46/609 kB
+Progress (1): 47/609 kB
+Progress (1): 48/609 kB
+Progress (1): 50/609 kB
+Progress (1): 51/609 kB
+Progress (1): 55/609 kB
+Progress (1): 59/609 kB
+Progress (1): 61/609 kB
+Progress (1): 65/609 kB
+Progress (1): 69/609 kB
+Progress (1): 73/609 kB
+Progress (1): 77/609 kB
+Progress (1): 82/609 kB
+Progress (1): 86/609 kB
+Progress (1): 90/609 kB
+Progress (1): 94/609 kB
+Progress (1): 99/609 kB
+Progress (1): 103/609 kB
+Progress (1): 107/609 kB
+Progress (1): 111/609 kB
+Progress (1): 115/609 kB
+Progress (1): 120/609 kB
+Progress (1): 124/609 kB
+Progress (1): 128/609 kB
+Progress (1): 132/609 kB
+Progress (1): 134/609 kB
+Progress (1): 138/609 kB
+Progress (1): 143/609 kB
+Progress (1): 147/609 kB
+Progress (1): 151/609 kB
+Progress (1): 155/609 kB
+Progress (1): 160/609 kB
+Progress (1): 164/609 kB
+Progress (1): 167/609 kB
+Progress (1): 171/609 kB
+Progress (1): 175/609 kB
+Progress (1): 180/609 kB
+Progress (1): 183/609 kB
+Progress (1): 184/609 kB
+Progress (1): 188/609 kB
+Progress (1): 192/609 kB
+Progress (1): 197/609 kB
+Progress (1): 201/609 kB
+Progress (1): 205/609 kB
+Progress (1): 209/609 kB
+Progress (1): 214/609 kB
+Progress (1): 230/609 kB
+Progress (1): 246/609 kB
+Progress (1): 263/609 kB
+Progress (1): 279/609 kB
+Progress (1): 295/609 kB
+Progress (1): 312/609 kB
+Progress (1): 314/609 kB
+Progress (1): 331/609 kB
+Progress (1): 347/609 kB
+Progress (1): 364/609 kB
+Progress (1): 380/609 kB
+Progress (1): 396/609 kB
+Progress (1): 413/609 kB
+Progress (1): 429/609 kB
+Progress (1): 446/609 kB
+Progress (1): 462/609 kB
+Progress (1): 478/609 kB
+Progress (1): 495/609 kB
+Progress (1): 511/609 kB
+Progress (1): 527/609 kB
+Progress (1): 544/609 kB
+Progress (1): 560/609 kB
+Progress (1): 577/609 kB
+Progress (1): 593/609 kB
+Progress (1): 609 kB    
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/commons-io/commons-io/2.22.0/commons-io-2.22.0.jar (609 kB at 1.6 MB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-api/2.17.0/plexus-compiler-api-2.17.0.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-manager/2.17.0/plexus-compiler-manager-2.17.0.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-javac/2.17.0/plexus-compiler-javac-2.17.0.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-utils/4.0.3/plexus-utils-4.0.3.jar
+Progress (1): 0.9/5.4 kB
+Progress (1): 2.3/5.4 kB
+Progress (1): 3.6/5.4 kB
+Progress (1): 5.0/5.4 kB
+Progress (1): 5.4 kB    
+Progress (2): 5.4 kB | 7.7/31 kB
+Progress (2): 5.4 kB | 16/31 kB 
+                               
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-manager/2.17.0/plexus-compiler-manager-2.17.0.jar (5.4 kB at 57 kB/s)
+Progress (2): 16/31 kB | 7.7/29 kB
+Progress (2): 16/31 kB | 16/29 kB 
+Progress (2): 16/31 kB | 24/29 kB
+Progress (2): 31 kB | 24/29 kB   
+Progress (2): 31 kB | 29 kB   
+                           
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-api/2.17.0/plexus-compiler-api-2.17.0.jar (29 kB at 250 kB/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-compiler-javac/2.17.0/plexus-compiler-javac-2.17.0.jar (31 kB at 265 kB/s)
+Progress (1): 0.9/193 kB
+Progress (1): 2.3/193 kB
+Progress (1): 3.2/193 kB
+Progress (1): 4.5/193 kB
+Progress (1): 5.9/193 kB
+Progress (1): 7.3/193 kB
+Progress (1): 8.6/193 kB
+Progress (1): 10/193 kB 
+Progress (1): 11/193 kB
+Progress (1): 13/193 kB
+Progress (1): 14/193 kB
+Progress (1): 15/193 kB
+Progress (1): 17/193 kB
+Progress (1): 18/193 kB
+Progress (1): 20/193 kB
+Progress (1): 21/193 kB
+Progress (1): 22/193 kB
+Progress (1): 24/193 kB
+Progress (1): 25/193 kB
+Progress (1): 26/193 kB
+Progress (1): 28/193 kB
+Progress (1): 29/193 kB
+Progress (1): 31/193 kB
+Progress (1): 32/193 kB
+Progress (1): 33/193 kB
+Progress (1): 35/193 kB
+Progress (1): 36/193 kB
+Progress (1): 37/193 kB
+Progress (1): 39/193 kB
+Progress (1): 40/193 kB
+Progress (1): 41/193 kB
+Progress (1): 43/193 kB
+Progress (1): 44/193 kB
+Progress (1): 46/193 kB
+Progress (1): 47/193 kB
+Progress (1): 48/193 kB
+Progress (1): 50/193 kB
+Progress (1): 51/193 kB
+Progress (1): 52/193 kB
+Progress (1): 54/193 kB
+Progress (1): 55/193 kB
+Progress (1): 59/193 kB
+Progress (1): 61/193 kB
+Progress (1): 65/193 kB
+Progress (1): 69/193 kB
+Progress (1): 73/193 kB
+Progress (1): 77/193 kB
+Progress (1): 82/193 kB
+Progress (1): 86/193 kB
+Progress (1): 90/193 kB
+Progress (1): 94/193 kB
+Progress (1): 99/193 kB
+Progress (1): 103/193 kB
+Progress (1): 107/193 kB
+Progress (1): 111/193 kB
+Progress (1): 115/193 kB
+Progress (1): 120/193 kB
+Progress (1): 124/193 kB
+Progress (1): 128/193 kB
+Progress (1): 132/193 kB
+Progress (1): 137/193 kB
+Progress (1): 141/193 kB
+Progress (1): 145/193 kB
+Progress (1): 147/193 kB
+Progress (1): 152/193 kB
+Progress (1): 156/193 kB
+Progress (1): 160/193 kB
+Progress (1): 164/193 kB
+Progress (1): 169/193 kB
+Progress (1): 173/193 kB
+Progress (1): 177/193 kB
+Progress (1): 181/193 kB
+Progress (1): 186/193 kB
+Progress (1): 190/193 kB
+Progress (1): 193 kB    
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/codehaus/plexus/plexus-utils/4.0.3/plexus-utils-4.0.3.jar (193 kB at 609 kB/s)
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 32 source files with javac [debug release 21] to target\classes
+[INFO] /C:/Users/moham/OneDrive/Desktop/Aziz/Projects/Lab1/jakarta/library/src/main/java/edu/campus/library/domain/LoanView.java: C:\Users\moham\OneDrive\Desktop\Aziz\Projects\Lab1\jakarta\library\src\main\java\edu\campus\library\domain\LoanView.java uses or overrides a deprecated API.
+[INFO] /C:/Users/moham/OneDrive/Desktop/Aziz/Projects/Lab1/jakarta/library/src/main/java/edu/campus/library/domain/LoanView.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ library ---
+[INFO] skip non existing resourceDirectory C:\Users\moham\OneDrive\Desktop\Aziz\Projects\Lab1\jakarta\library\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.16.0:testCompile (default-testCompile) @ library ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 1 source file with javac [debug release 21] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.6.1:test (default-test) @ library ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-junit-platform/3.6.1/surefire-junit-platform-3.6.1.pom
+Progress (1): 833 B
+Progress (1): 3.9 kB
+Progress (1): 4.6 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-junit-platform/3.6.1/surefire-junit-platform-3.6.1.pom (4.6 kB at 74 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-providers/3.6.1/surefire-providers-3.6.1.pom
+Progress (1): 866 B
+Progress (1): 1.8 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-providers/3.6.1/surefire-providers-3.6.1.pom (1.8 kB at 34 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/common-java5/3.6.1/common-java5-3.6.1.pom
+Downloading from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-engine/1.14.4/junit-platform-engine-1.14.4.pom
+Downloading from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-launcher/1.14.4/junit-platform-launcher-1.14.4.pom
+Progress (1): 975 B
+Progress (1): 3.0 kB
+Progress (2): 3.0 kB | 844 B
+Progress (2): 3.0 kB | 2.4 kB
+Progress (3): 3.0 kB | 2.4 kB | 960 B
+Progress (3): 3.0 kB | 2.4 kB | 3.2 kB
+                                      
+Downloaded from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-launcher/1.14.4/junit-platform-launcher-1.14.4.pom (3.0 kB at 48 kB/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/common-java5/3.6.1/common-java5-3.6.1.pom (2.4 kB at 37 kB/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-engine/1.14.4/junit-platform-engine-1.14.4.pom (3.2 kB at 49 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-commons/1.14.4/junit-platform-commons-1.14.4.pom
+Progress (1): 972 B
+Progress (1): 2.9 kB
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-commons/1.14.4/junit-platform-commons-1.14.4.pom (2.9 kB at 48 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-junit-platform/3.6.1/surefire-junit-platform-3.6.1.jar
+Progress (1): 7.3/62 kB
+Progress (1): 24/62 kB 
+Progress (1): 32/62 kB
+Progress (1): 48/62 kB
+Progress (1): 62 kB   
+                   
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/surefire-junit-platform/3.6.1/surefire-junit-platform-3.6.1.jar (62 kB at 837 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-engine/1.14.4/junit-platform-engine-1.14.4.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-launcher/1.14.4/junit-platform-launcher-1.14.4.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-commons/1.14.4/junit-platform-commons-1.14.4.jar
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/common-java5/3.6.1/common-java5-3.6.1.jar
+Progress (1): 3.2/272 kB
+Progress (2): 3.2/272 kB | 7.7/164 kB
+Progress (2): 3.2/272 kB | 8.2/164 kB
+Progress (2): 20/272 kB | 8.2/164 kB 
+Progress (2): 20/272 kB | 25/164 kB 
+Progress (2): 28/272 kB | 25/164 kB
+Progress (2): 28/272 kB | 41/164 kB
+Progress (2): 44/272 kB | 41/164 kB
+Progress (2): 44/272 kB | 57/164 kB
+Progress (2): 49/272 kB | 57/164 kB
+Progress (3): 49/272 kB | 57/164 kB | 7.7/223 kB
+Progress (3): 49/272 kB | 57/164 kB | 16/223 kB 
+Progress (3): 49/272 kB | 57/164 kB | 32/223 kB
+Progress (3): 66/272 kB | 57/164 kB | 32/223 kB
+Progress (3): 66/272 kB | 74/164 kB | 32/223 kB
+Progress (3): 66/272 kB | 74/164 kB | 49/223 kB
+Progress (3): 66/272 kB | 90/164 kB | 49/223 kB
+Progress (3): 66/272 kB | 90/164 kB | 57/223 kB
+Progress (3): 82/272 kB | 90/164 kB | 57/223 kB
+Progress (3): 82/272 kB | 106/164 kB | 57/223 kB
+Progress (3): 93/272 kB | 106/164 kB | 57/223 kB
+Progress (3): 93/272 kB | 106/164 kB | 74/223 kB
+Progress (3): 110/272 kB | 106/164 kB | 74/223 kB
+Progress (3): 110/272 kB | 106/164 kB | 90/223 kB
+Progress (3): 110/272 kB | 123/164 kB | 90/223 kB
+Progress (3): 110/272 kB | 139/164 kB | 90/223 kB
+Progress (3): 110/272 kB | 139/164 kB | 106/223 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 0.9/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 2.3/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 3.6/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 5.0/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 6.4/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 7.7/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 9.1/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 10/16 kB 
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 12/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 13/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 15/16 kB
+Progress (4): 110/272 kB | 139/164 kB | 106/223 kB | 16 kB   
+Progress (4): 110/272 kB | 156/164 kB | 106/223 kB | 16 kB
+Progress (4): 110/272 kB | 164 kB | 106/223 kB | 16 kB    
+Progress (4): 110/272 kB | 164 kB | 123/223 kB | 16 kB
+Progress (4): 126/272 kB | 164 kB | 123/223 kB | 16 kB
+Progress (4): 142/272 kB | 164 kB | 123/223 kB | 16 kB
+                                                      
+Downloaded from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-commons/1.14.4/junit-platform-commons-1.14.4.jar (164 kB at 491 kB/s)
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/surefire/common-java5/3.6.1/common-java5-3.6.1.jar (16 kB at 47 kB/s)
+Progress (2): 159/272 kB | 123/223 kB
+Progress (2): 175/272 kB | 123/223 kB
+Progress (2): 175/272 kB | 139/223 kB
+Progress (2): 192/272 kB | 139/223 kB
+Progress (2): 192/272 kB | 156/223 kB
+Progress (2): 192/272 kB | 172/223 kB
+Progress (2): 192/272 kB | 188/223 kB
+Progress (2): 192/272 kB | 205/223 kB
+Progress (2): 192/272 kB | 221/223 kB
+Progress (2): 192/272 kB | 223 kB    
+Progress (2): 208/272 kB | 223 kB
+                                 
+Downloaded from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-launcher/1.14.4/junit-platform-launcher-1.14.4.jar (223 kB at 583 kB/s)
+Progress (1): 224/272 kB
+Progress (1): 241/272 kB
+Progress (1): 257/272 kB
+Progress (1): 272 kB    
+                    
+Downloaded from central: https://repo.maven.apache.org/maven2/org/junit/platform/junit-platform-engine/1.14.4/junit-platform-engine-1.14.4.jar (272 kB at 635 kB/s)
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running edu.campus.library.ContractTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.939 s -- in edu.campus.library.ContractTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  14.370 s
+[INFO] Finished at: 2026-12-18T01:14:13+01:00
+[INFO] ------------------------------------------------------------------------

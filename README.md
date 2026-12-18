@@ -36,9 +36,23 @@ The Jakarta library API additionally exposes:
 | `POST /api/loans` | Borrow a book |
 | `POST /api/loans/{id}/return` | Return a loan |
 
+## Security
+
+The Jakarta app uses HTTP Basic authentication with two local demo identities: `librarian` has the `STAFF` role, and `student` has the `MEMBER` role. Book writes require `STAFF`; borrowing requires either role; GET requests remain public. A member can return only their own loan, while staff can return any loan. The demo `student` identity maps to the member email `student@campus.edu`.
+
+Passwords are never stored in tracked files. Before the first Compose run, copy `local-secrets.properties.example` to the ignored `local-secrets.properties` and replace both placeholder values with private passwords:
+
+```powershell
+Copy-Item local-secrets.properties.example local-secrets.properties
+```
+
+For IntelliJ, set `-Dlibrarian.pass=<local-value> -Dstudent.pass=<local-value>` in the WildFly and JUnit run configurations. In the HTTP Client, use its Basic authorization generator with the corresponding local password; do not put credentials in `requests.http`.
+
 ## Run the full stack
 
 Requirements: Docker Desktop with Compose. The compose stack includes PostgreSQL 17, the Jakarta application on port 8080, and the .NET application on port 8081.
+
+Create `local-secrets.properties` as described above before starting the Jakarta container.
 
 ```powershell
 docker compose up --build
@@ -58,7 +72,7 @@ The Jakarta image uses WildFly 42.0.0 with `standalone-full.xml`. This version i
 
 ## Run locally
 
-**Jakarta EE:** use JDK 21 and WildFly 42.0.0 with the `standalone-full.xml` configuration. Open `jakarta/library` in IntelliJ IDEA Ultimate and deploy the WAR. PostgreSQL must be reachable at `localhost:5432` with the `library` database and development credentials configured in `docker-compose.yml`.
+**Jakarta EE:** use JDK 21 and WildFly 42.0.0 with the `standalone-full.xml` configuration. Open `jakarta/library` in IntelliJ IDEA Ultimate and deploy the WAR. PostgreSQL must be reachable at `localhost:5432` with the `library` database and development credentials configured in `docker-compose.yml`. Set `-Dlibrarian.pass` and `-Dstudent.pass` from the ignored local secrets file in the WildFly run configuration.
 
 **.NET:** install the .NET 10 SDK and run:
 
@@ -70,10 +84,11 @@ The HTTP profile listens on `http://localhost:8081`.
 
 ## Test
 
-Start the Jakarta service first (for example with Docker Compose), then run the contract tests from the repository root:
+Start the Jakarta service first (for example with Docker Compose), then run the contract tests from the repository root with the same local passwords:
 
 ```powershell
-mvn -f jakarta/library/pom.xml test
+$secrets = Get-Content local-secrets.properties | ConvertFrom-StringData
+mvn -f jakarta/library/pom.xml "-Dlibrarian.pass=$($secrets.LIBRARIAN_PASS)" "-Dstudent.pass=$($secrets.STUDENT_PASS)" test
 ```
 
 The tests target `http://localhost:8080` by default. Override the base URL with `-Dapi.base=http://host:port` when needed.
@@ -86,6 +101,7 @@ docs/
   lab2-notes.md
   lab2-maven-test.txt
   lab3-notes.md
+local-secrets.properties.example
 jakarta/
   requests.http
   library/                 # Maven WAR, Jakarta sources, tests, and Dockerfile

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee" version="6.1">
+  <security-constraint>
+    <web-resource-collection>
+      <web-resource-name>Book changes</web-resource-name>
+      <url-pattern>/api/books/*</url-pattern>
+      <http-method>POST</http-method>
+      <http-method>PUT</http-method>
+      <http-method>DELETE</http-method>
+    </web-resource-collection>
+    <auth-constraint>
+      <role-name>STAFF</role-name>
+    </auth-constraint>
+  </security-constraint>
+
+  <security-constraint>
+    <web-resource-collection>
+      <web-resource-name>Borrow</web-resource-name>
+      <url-pattern>/api/loans</url-pattern>
+      <http-method>POST</http-method>
+    </web-resource-collection>
+    <auth-constraint>
+      <role-name>MEMBER</role-name>
+      <role-name>STAFF</role-name>
+    </auth-constraint>
+  </security-constraint>
+
+  <security-role>
+    <role-name>STAFF</role-name>
+  </security-role>
+  <security-role>
+    <role-name>MEMBER</role-name>
+  </security-role>
+</web-app>
