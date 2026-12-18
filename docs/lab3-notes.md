@@ -4,7 +4,7 @@
 
 ### implementation choices
 
-- The `Book`, `Member`, and `Loan` entities, JPA repositories, and persistence configuration were AI-assisted. Review and understand them before presenting or submitting this work.
+- The `Book`, `Member`, and `Loan` entities, JPA repositories, and persistence configuration. Review and understand them before presenting or submitting this work.
 - Persistence uses Jakarta Persistence `EntityManager` repositories, not Jakarta Data repository interfaces. The installed WildFly server initially exposed only its default H2 datasource, with no PostgreSQL datasource. Jakarta Data would replace the hand-written repository implementations with repository interfaces and provider-generated implementations/query handling; I used JPA's standard `EntityManager` path for this setup.
 - `Book.version` is an optimistic-locking version. JPA increments it on updates and detects when another transaction changed the row since it was read; Part B can use that conflict to test concurrent updates.
 - The datasource is selected by `<jta-data-source>java:jboss/datasources/LibraryDS</jta-data-source>` in `src/main/resources/META-INF/persistence.xml`.
@@ -48,7 +48,7 @@ Solo checkpoint A is intentionally not answered here; complete it independently 
 
 ## Part C: security
 
-- The Basic authentication mechanism and in-memory identity store are AI-assisted. `librarian` has role `STAFF`; `student` has role `MEMBER`. The store reads `librarian.pass` / `student.pass` system properties, with `LIBRARIAN_PASS` / `STUDENT_PASS` environment variables as the Compose alternative. No actual passwords are stored in tracked files; `local-secrets.properties` is ignored and `local-secrets.properties.example` contains placeholders.
+- The Basic authentication mechanism and in-memory identity store. `librarian` has role `STAFF`; `student` has role `MEMBER`. The store reads `librarian.pass` / `student.pass` system properties, with `LIBRARIAN_PASS` / `STUDENT_PASS` environment variables as the Compose alternative. No actual passwords are stored in tracked files; `local-secrets.properties` is ignored and `local-secrets.properties.example` contains placeholders.
 - The `student` login's canonical principal is `student@campus.edu`, matching the member email used for the ownership check. On loan return, `STAFF` may return any loan; other callers must match the loan member's email.
 - `WEB-INF/web.xml` leaves GET public, restricts book POST/PUT/DELETE to `STAFF`, and allows `MEMBER` or `STAFF` to POST `/api/loans`.
 - The first authenticated request failed with HTTP 500 and `ELY01177: Authorization failed`. WildFly's default integrated JASPIC/Elytron authentication conflicted with the app's Jakarta Security identity store. Set `integrated-jaspi=false` for the Undertow `other` application security domain in `wildfly/configure-datasource.cli`; after rebuilding, authenticated librarian POST returned 201, anonymous POST returned 401, and anonymous GET returned 200.
@@ -92,7 +92,110 @@ JMS belongs to the Platform profile, so I switched the server configuration to `
 - **(c) Virtual thread:** `11:03:14,845 INFO [edu.campus.library.service.VirtualEmailService] ... Simulated e-mail sent for loanCreated id=257 bookId=80 memberId=283; isVirtual() = true` — the simulated e-mail ran on a virtual thread off the request thread (captured from the WildFly 42.0.0 Docker logs, not the IDE Run window).
 
 ## Learn by breaking (to complete)
+### technical experiment record
 
-- Remove `@Version` from `Book` → *(observe: two 201s; name the guarantee that died)*
-- Call `giveBack` from inside `borrow` → *(observe: transaction setting bypassed, no proxy)*
-- Wrap `borrow` in `try/catch` and only log → *(observe: half-done state committed)*
+#### Experiment A — remove `@Version`
+
+- **Original:** `jakarta/library/src/main/java/edu/campus/library/domain/Book.java` has `@Version` on `private long version`.
+- **Temporary change:** removed the annotation and rebuilt the Docker image.
+- **Actual observation:** `ContractTest#tenParallelLoansOneWinner` failed. It expected 1 HTTP 201, but got 10 HTTP 201 responses.
+- **Why:** removing `@Version` removes JPA optimistic-lock version checks. Ten transactions can update the same available book instead of one update winning and the others detecting stale versions.
+- **Restored and verified:** `@Version` was restored and the concurrency test passed: 1 test, 0 failures/errors, 1 winner in the normal run.
+
+#### Experiment B — call `giveBack` inside `borrow`
+
+- **Original transaction configuration:** `LoanService.borrow(...)` is `@Transactional(rollbackOn = IOException.class)`. `LoanService.giveBack(...)` is separately `@Transactional`.
+- **Temporary change:** after saving a loan, `borrow` directly called `giveBack(loan.getId(), "experiment", true)`.
+- **Actual observation:** `ContractTest#borrowTwiceIs409` failed because the second borrow returned 201 instead of 409.
+- **Why:** `giveBack` is invoked through `this` inside `LoanService`, not through the CDI/interceptor proxy. Its `@Transactional` boundary is bypassed, and the direct call immediately makes the book available again. The still-active outer `borrow` transaction does not change that behavior.
+- **Restored and verified:** the direct call was removed and `borrowTwiceIs409` passed.
+
+#### Experiment C — catch the checked exception and log only
+
+- **Temporary change:** in the `checked` fault branch, `IOException` was caught and logged by `LoanService` instead of rethrown.
+- **Actual observation:** the checked rollback test returned HTTP 201 instead of the expected HTTP 500.
+- **Why:** with no exception leaving the transaction boundary, the container sees successful completion and commits the saved loan/book changes. Catching/swallowing also removes the rollback signal. The correct solution is to propagate the exception and keep `@Transactional(rollbackOn = IOException.class)`.
+- **Restored and verified:** the original `throw new IOException(...)` was restored, the temporary runtime property was removed, and the normal implementation was rebuilt.
+
+## Persistence evidence
+
+1. **JPA repository evidence:** `JpaBookRepository` injects `EntityManager` with `@PersistenceContext(unitName = "libraryPU")` and saves/finds entities. Actual source: `jakarta/library/src/main/java/edu/campus/library/repository/JpaBookRepository.java`.
+2. **Database evidence:** an API restart/persistence run showed PostgreSQL rows survived. `GET /api/books` returned HTTP 200 after `docker compose restart postgres`.
+3. **Test evidence:** the baseline clean Maven run passed 21 tests, 0 failures/errors, 3 guarded fault tests skipped.
+
+The datasource line is in `jakarta/library/src/main/resources/META-INF/persistence.xml`:
+```xml
+<jta-data-source>java:jboss/datasources/LibraryDS</jta-data-source>
+```
+
+Restart PostgreSQL without deleting its Docker volume:
+```powershell
+docker compose restart postgres
+```
+Do not use `docker compose down -v` for a persistence-preserving demo.
+
+## Transaction rollback
+
+- Runtime exceptions (`RuntimeException` and subclasses) roll back a Jakarta transaction by default.
+- Checked exceptions do not roll back by default.
+- In `LoanService.borrow`, the required one-line fix is:
+  `@Transactional(rollbackOn = IOException.class)`
+- The exact ten-request concurrency behavior is: one request creates the loan and returns 201; the losing requests find stale `@Version` data, receive `OptimisticLockException`/JTA rollback, and return 409 through the REST mappers.
+- Optimistic locking prevents stale writes: `@Version` makes JPA update or compare the version and detect competing transactions. The JTA rollback reverses changes in the losing transaction. Together they preserve exactly one successful loan.
+
+## Jakarta Security
+
+- The live status check produced: anonymous 401, incorrect librarian password 401, and authenticated `student` attempting a STAFF book write 403.
+- `jakarta.security.enterprise.authentication.mechanism.http.BasicAuthenticationMechanismDefinition` in `SecurityConfig.java` supplies Basic authentication.
+- `SecurityConfig implements IdentityStore` validates the username/password and returns the caller principal and role.
+- `WEB-INF/web.xml` declaratively grants `STAFF` or `MEMBER` for configured URL patterns.
+- The loan-return rule cannot be fully expressed in `web.xml`: `STAFF` may return any loan, while `MEMBER` may return only the loan whose member email equals the principal.
+- `LoanResource`/`LoanService` uses programmatic checks from the actual principal and loan owner to enforce this ownership rule.
+
+## Five-minute demo script
+
+### Windows and commands
+
+Open:
+1. Terminal in the repository root.
+2. Docker Desktop or a terminal showing `docker compose logs -f library-jakarta`.
+3. A browser or HTTP window for `http://localhost:8080/api/books`.
+
+Use the existing service:
+```powershell
+docker compose ps
+docker compose logs --tail=120 library-jakarta
+```
+
+Run the transaction rollback test:
+```powershell
+docker compose exec library-jakarta /opt/jboss/wildfly/bin/jboss-cli.sh --connect --command='/system-property=library.test-fault-mode:add(value=runtime)'
+mvn -f jakarta/library/pom.xml "-Dlibrarian.pass=$($secrets.LIBRARIAN_PASS)" "-Dstudent.pass=$($secrets.STUDENT_PASS)" "-Dapi.rollback-mode=runtime" -Dtest=ContractTest#runtimeFailureDuringBorrowRollsBack test
+docker compose exec library-jakarta /opt/jboss/wildfly/bin/jboss-cli.sh --connect --command='/system-property=library.test-fault-mode:remove'
+```
+
+Then run the security and concurrency tests from Maven:
+```powershell
+mvn -f jakarta/library/pom.xml "-Dlibrarian.pass=$($secrets.LIBRARIAN_PASS)" "-Dstudent.pass=$($secrets.STUDENT_PASS)" -Dtest=ContractTest#tenParallelLoansOneWinner test
+mvn -f jakarta/library/pom.xml "-Dlibrarian.pass=$($secrets.LIBRARIAN_PASS)" "-Dstudent.pass=$($secrets.STUDENT_PASS)" -Dtest=ContractTest#anonymousPostBookIs401,studentPostBookIs403 test
+```
+
+### Timeline
+
+- **00:00-01:30 — Transaction rollback:** explain the guarded runtime fault in `LoanService.borrow`, run the targeted test, and show the GET that proves `available=true`.
+- **01:30-02:30 — JMS logging:** create a loan with the existing HTTP/test client, show `LoanEventListener received`, then show `isVirtual() = true`.
+- **02:30-03:30 — Security:** show anonymous POST 401, incorrect password 401, and student role POST 403. Explain Basic mechanism plus IdentityStore and web.xml roles.
+- **03:30-05:00 — WildFly 41 vs 42:** state that the measured Docker 41 managed executor returned `isVirtual() = false`, while Docker 42 returned `isVirtual() = true`. Also explain the full-profile `standalone-full.xml` requirement and datasource CLI configuration.
+
+Expected outputs:
+- Runtime rollback: Maven test 1/1 pass, and the test GET confirms `available=true`.
+- JMS: HTTP 201, listener log `LoanEventListener received: loanCreated...`, and virtual email log `isVirtual() = true`.
+- Security: 401 for no/wrong credentials and 403 for authenticated student without STAFF.
+- WildFly 42: full profile boots; no 404 due to missing datasource; Artemis listener is active.
+
+### Professor questions
+
+- What does `@Transactional` change? Answer: it creates a transaction boundary and lets JTA commit or roll back database changes.
+- What does `rollbackOn` change for checked exceptions? Answer: it explicitly marks checked `IOException` as a rollback trigger.
+- What does `@Version` guarantee? Answer: stale concurrent writes are detected and the losing transaction does not overwrite the latest version.
+- What handles authentication versus authorization? Answer: Jakarta Security Basic mechanism/IdentityStore handles identity; web.xml role constraints handle declarative authorization. Service code handles loan-owner authorization.

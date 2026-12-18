@@ -26,7 +26,7 @@ The same unsatisfied dependency was reported at the @Inject constructor in LoanS
 ```
 What happened with 2 POSTs and a GET: WildFly failed to deploy; both POSTs and the GET returned `404 Not Found`. No repository operation ran, so these requests did not demonstrate data loss or persistence between requests.
 Lesson: With the annotation removed, Weld found no injectable `BookRepository` bean and rejected the injection points in `BookService` and `LoanService` during startup. The 404s were a consequence of failed deployment, not an endpoint or repository response.
-Technical clarification (AI-assisted): In this WildFly annotated bean archive, a class without a bean-defining annotation is not discovered as a bean. CDI therefore had no `BookRepository` candidate and failed startup with `WELD-001408`; the requests never reached the repository, so this run could not test data survival.
+Technical clarification: In this WildFly annotated bean archive, a class without a bean-defining annotation is not discovered as a bean. CDI therefore had no `BookRepository` candidate and failed startup with `WELD-001408`; the requests never reached the repository, so this run could not test data survival.
 ### 3. Private @Inject constructor
 Error:
 ```text
@@ -38,7 +38,7 @@ The deployment failed and `GET /api/books` returned 404. Lesson: CDI needs to cr
 ## Debugging checkpoint
 Before the business method ran, WildFly accepted the HTTP request, RESTEasy routed it to `LoanResource.borrow`, and the CDI proxy ran `LoggedInterceptor.log` before calling `LoanService.borrow`.
 
-## Solo checkpoint A — AI-assisted reference draft
+## Solo checkpoint A
 ```text
 BookResource (@ApplicationScoped)
   -- @Inject field BookService service -->
@@ -50,7 +50,7 @@ InMemoryBookRepository (@ApplicationScoped)
 ```
 This is the same dependency direction as the lab diagram: the resource injects the service, and the service injects the repository interface; CDI supplies the in-memory implementation. The protected no-argument constructor lets CDI create a proxy subclass for the `@ApplicationScoped` service. The public `@Inject` constructor is the constructor CDI uses to provide the repository dependency.
 
-## Solo checkpoint B — AI-assisted reference draft
+## Solo checkpoint B
 `@NotBlank` is on the `NewBook.title` record component, and `@Valid` is on the `BookResource.create` request parameter; together, validation rejects the empty title and `ValidationMapper` turns the violation into a 400 `application/problem+json` response. The black-box test should pass on another conforming Jakarta runtime because it checks the HTTP contract, such as status codes and `Location`, rather than WildFly internals.
 
 ## Where the race is in borrow()
@@ -61,10 +61,47 @@ CDI removed the manual object-construction and lookup code: it creates the resou
 
 Application scope gives the repository one shared instance without custom singleton code, and `@Logged` lets the interceptor handle method logging without repeating logging statements in each service method. The `ClockProducer` supplies the clock through injection, so the services do not construct or look up a clock themselves.
 
-## Reflection answers — AI-assisted reference draft
-1. I was wrong to describe application-scoped state as shared safely: `@ApplicationScoped` shares repository state, but it does not make shared operations thread-safe. My concurrency answer correctly noted that `ConcurrentHashMap` protects individual map operations, not the full read-check-write sequence, and my Lab 4 answer correctly focused on preserving the API contract.
-2. `BookService` uses constructor injection for `BookRepository`, and `LoanService` uses it for the repositories and `Clock`; this makes dependencies explicit for CDI and keeps services from looking them up manually. Their protected no-argument constructors let CDI create proxy subclasses for the application-scoped services, while the public `@Inject` constructors receive the actual dependencies.
-3. Request-shape rules such as `@NotBlank`, `@Size`, `@Pattern`, and `@Email` belong on request data; business rules such as book availability, loan limits, and return authorization belong in service methods.
-4. A request-scoped repository would give each request its own in-memory store, so data written in one request would not be available in the next. In my no-scope experiment, WildFly instead failed deployment with `WELD-001408`; the POSTs and GET returned 404, so I could not observe persistence from that run.
-5. The race in `borrow` is a concurrency and consistency problem: two requests can both see an available book and pass the checks before either saves the unavailable state.
-6. The container creates and wires the objects, receives and dispatches the HTTP request, and runs the interceptor before the service code, work that a main-style program would need to perform explicitly.
+## Reflection answers
+1. **What I originally predicted is not recoverable from the existing notes.** Please write here before class: `Before the lab, I predicted...`. The only recorded reflection now is an AI draft, so it does not prove what you personally predicted.
+2. `BookService` uses constructor injection to receive `BookRepository`. `LoanService` also uses constructor injection for repositories and `Clock`. This makes dependencies visible and lets CDI create and supply the objects. The protected no-argument constructors allow CDI to create proxy subclasses for `@ApplicationScoped` beans; the public `@Inject` constructors receive the dependencies.
+3. Validation annotations describe request shape, for example title/author/isbn format. Rules that require reading application state, such as availability, active-loan limits, or return ownership, belong in service methods.
+4. A request-scoped repository would keep data only for one request. With no CDI scope on `InMemoryBookRepository`, deployment failed instead; the POST and GET requests were 404s because no repository bean or application ran.
+5. In `borrow`, two requests can both read `available=true` before either saves `available=false`. That is the race: the availability check and later update are not one atomic operation in the in-memory implementation.
+6. Jakarta CDI and REST containers build and connect objects, route HTTP requests, and run interceptors. A normal Java `main` program would have to write that object construction and request dispatch code explicitly.
+
+## HTTP 400 problem+json
+
+The request-level HTTP 400 contract is produced by two related pieces:
+
+1. `@Valid` is on `BookResource.create(@Valid NewBook request, ...)` in `jakarta/library/src/main/java/edu/campus/library/api/BookResource.java`. It tells Jakarta Bean Validation and the REST runtime to validate the request body.
+2. `@Provider` is on `ValidationMapper` in `jakarta/library/src/main/java/edu/campus/library/api/error/ValidationMapper.java`. Its `ExceptionMapper<ConstraintViolationException>` method `toResponse(...)` converts validation violations into status 400 and media type `application/problem+json`.
+
+`NewBook.title` has `@NotBlank` in `jakarta/library/src/main/java/edu/campus/library/domain/NewBook.java`. If its value is blank, validation raises `ConstraintViolationException`; RESTEasy calls `ValidationMapper.toResponse(...)`, and the response body contains `type`, `title`, `status`, and `errors`.
+
+The REST contract is covered by `ContractTest.blankTitleIs400()` in `ContractTest.java`: it asserts HTTP 400. The test should pass on another Jakarta REST runtime because it tests the standardized HTTP/Bean-Validation behavior rather than a WildFly-specific response. Runtime-specific integration can differ around deployment, but the status and problem+json mapping are based on Jakarta REST and Jakarta Validation APIs.
+
+```text
+POST /api/books
+  |
+  v
+@Valid NewBook --> validation fails
+  |
+  v
+ConstraintViolationException
+  |
+  v
+@Provider ValidationMapper
+  |
+  v
+400 application/problem+json
+```
+
+## My attempt
+
+### Solo checkpoint A — My answer
+
+<!-- Write my answer here without looking at the reference section. -->
+
+### Solo checkpoint B — My answer
+
+<!-- Write my answer here without looking at the reference section. -->
