@@ -9,6 +9,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.NotFoundException;
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 
@@ -41,8 +42,8 @@ public class LoanService {
         this.clock = clock;
     }
 
-    @Transactional
-    public LoanView borrow(long bookId, long memberId) {
+    @Transactional(rollbackOn = IOException.class)
+    public LoanView borrow(long bookId, long memberId) throws IOException {
         Book book = books.find(bookId).orElseThrow(NotFoundException::new);
         Member member = members.find(memberId).orElseThrow(NotFoundException::new);
 
@@ -51,6 +52,13 @@ public class LoanService {
             throw new LoanConflictException("Member already has " + MAX_ACTIVE_LOANS + " active loans");
 
         book.setAvailable(false);
+        String faultMode = System.getProperty("library.test-fault-mode");
+        if ("runtime".equals(faultMode)) {
+            throw new IllegalStateException("guarded runtime rollback demo");
+        }
+        if ("checked".equals(faultMode)) {
+            throw new IOException("guarded checked-exception demo");
+        }
         books.save(book);
         Loan loan = loans.save(new Loan(book, member, Instant.now(clock)));
 

@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import java.io.IOException;
 
 @Path("/loans")
 @ApplicationScoped
@@ -20,7 +21,7 @@ public class LoanResource {
 
     /** POST /api/loans -> 201 | 400 | 404 | 409 */
     @POST
-    public Response borrow(@Valid NewLoan request) {
+    public Response borrow(@Valid NewLoan request) throws IOException {
         LoanView loan = service.borrow(request.bookId(), request.memberId());
         return Response.status(Response.Status.CREATED).entity(loan).build();
     }

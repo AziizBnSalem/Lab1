@@ -7,10 +7,12 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.*;
+import java.util.concurrent.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 class ContractTest {
 
@@ -134,5 +136,58 @@ class ContractTest {
         assertEquals(201, loan.statusCode());
         long id = idFromBody(loan);
         assertEquals(200, call("POST", "/api/loans/" + id + "/return", null).statusCode());
+    }
+
+    @Test
+    void tenParallelLoansOneWinner() throws Exception {
+        long book = newBook();
+        List<Long> members = new ArrayList<>();
+        for (int i = 0; i < 10; i++) members.add(newMember());
+
+        ExecutorService pool = Executors.newFixedThreadPool(10);
+        CountDownLatch go = new CountDownLatch(1);
+        List<Future<Integer>> results = new ArrayList<>();
+        for (long m : members) {
+            results.add(pool.submit(() -> {
+                go.await();
+                return borrow(book, m).statusCode();
+            }));
+        }
+        go.countDown();
+
+        int created = 0, conflict = 0;
+        for (Future<Integer> f : results) {
+            int s = f.get();
+            if (s == 201) created++;
+            else if (s == 409) conflict++;
+        }
+        pool.shutdown();
+
+        assertEquals(1, created);
+        assertEquals(9, conflict);
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "api.rollback-mode", matches = "runtime")
+    void runtimeFailureDuringBorrowRollsBack() throws Exception {
+        long book = newBook();
+        long member = newMember();
+
+        assertEquals(500, borrow(book, member).statusCode());
+        var savedBook = call("GET", "/api/books/" + book, null);
+        assertTrue(Pattern.compile("\"available\"\\s*:\\s*true").matcher(savedBook.body()).find(),
+                savedBook.body());
+    }
+
+    @Test
+    @EnabledIfSystemProperty(named = "api.rollback-mode", matches = "checked")
+    void checkedFailureDuringBorrowRollsBackWhenConfigured() throws Exception {
+        long book = newBook();
+        long member = newMember();
+
+        assertEquals(500, borrow(book, member).statusCode());
+        var savedBook = call("GET", "/api/books/" + book, null);
+        assertTrue(Pattern.compile("\"available\"\\s*:\\s*true").matcher(savedBook.body()).find(),
+                savedBook.body());
     }
 }
